@@ -14,6 +14,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedEntry;
   let activeUid = null;
   let statusTimer;
+  let draftCreatedDate = null;
+
+  function localDateStamp(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
 
   try {
     localEntries = JSON.parse(localStorage.getItem(localKey) || "{}") || {};
@@ -41,6 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (draft && (typeof draft.title === "string" || typeof draft.content === "string")) {
       titleField.textContent = typeof draft.title === "string" ? draft.title : "";
       textField.textContent = typeof draft.content === "string" ? draft.content : "";
+      draftCreatedDate = typeof draft.createdDate === "string" ? draft.createdDate : null;
     }
   } catch (error) {
     console.warn("Could not recover draft", error);
@@ -55,8 +61,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const title = titleField.innerText;
       const content = textField.innerText;
       if (title.trim() || content.trim()) {
-        localStorage.setItem(draftKey, JSON.stringify({ title, content }));
+        if (!draftCreatedDate) draftCreatedDate = localDateStamp(new Date());
+        localStorage.setItem(draftKey, JSON.stringify({ title, content, createdDate: draftCreatedDate }));
       } else {
+        draftCreatedDate = null;
         localStorage.removeItem(draftKey);
       }
       if (status.textContent) setStatus("");
@@ -105,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     saveButton.disabled = true;
     const id = `entry_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const entry = { title, content, createdAt: new Date().toISOString() };
+    const entry = { title, content, createdAt: new Date().toISOString(), createdDate: draftCreatedDate || localDateStamp(new Date()) };
     try {
       if (cloudAvailable && entriesRef) {
         await entriesRef.child(id).set(entry);
@@ -138,6 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (titleField.innerText.trim() !== savedTitle || textField.innerText.trim() !== savedContent) return;
     titleField.textContent = "";
     textField.textContent = "";
+    draftCreatedDate = null;
     updatePlaceholder(titleField);
     updatePlaceholder(textField);
     try {
@@ -151,8 +160,9 @@ document.addEventListener("DOMContentLoaded", () => {
     selectedEntry = entry;
     document.querySelector(".modal-title").textContent = entry.title;
     document.querySelector(".modal-content").textContent = entry.content;
-    document.querySelector(".modal-creation-date").textContent = entry.createdAt
-      ? new Date(entry.createdAt).toLocaleDateString("en-US") : "";
+    const entryDate = getEntryDate(entry);
+    document.querySelector(".modal-creation-date").textContent = entryDate
+      ? entryDate.toLocaleDateString("en-US") : "";
     document.getElementById("pdf-status").textContent = "";
     overlay.style.display = "block";
     document.querySelector(".modal-close").focus();

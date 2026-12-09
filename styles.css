@@ -223,3 +223,41 @@ button:disabled { opacity: 0.6; cursor: wait; }
   .typed-text { min-height: 40dvh; font-size: 1.2rem; }
   .typewriter_img { width: 7rem; }
 }
+
+/* Keep the writing surface within the viewport and scroll the text itself. */
+.paper {
+  height: clamp(380px, calc(100dvh - 160px), 850px);
+  min-height: 0;
+}
+
+.entry-title {
+  flex: 0 1 auto;
+  max-height: 25%;
+  overflow-y: auto;
+}
+
+.typed-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.editor-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .paper {
+    height: max(260px, 72dvh);
+    min-height: 0;
+  }
+  .typed-text { min-height: 0; }
+}
+
+@media (max-width: 480px) {
+  .paper {
+    height: max(260px, 65dvh);
+    min-height: 0;
+  }
+}

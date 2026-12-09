@@ -23,6 +23,24 @@ async function getTypewriterFont() {
   return fontDataPromise;
 }
 
+function getEntryDate(entry) {
+  if (typeof entry.createdDate === "string") {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(entry.createdDate);
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]) - 1;
+      const day = Number(match[3]);
+      const date = new Date(year, month, day);
+      if (date.getFullYear() === year && date.getMonth() === month && date.getDate() === day) return date;
+    }
+  }
+  if (entry.createdAt) {
+    const date = new Date(entry.createdAt);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+  return null;
+}
+
 async function generatePDF(entry) {
   const doc = new jspdf.jsPDF({ unit: "mm", format: "a4" });
   doc.addFileToVFS("SpecialElite-Regular.ttf", await getTypewriterFont());
@@ -33,8 +51,8 @@ async function generatePDF(entry) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const textWidth = pageWidth - 2 * margin;
-  const date = new Date();
-  const dateLabel = date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const date = getEntryDate(entry);
+  const dateLabel = date ? date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "Date unavailable";
 
   doc.setFontSize(18);
   let y = margin + 4;
@@ -63,6 +81,6 @@ async function generatePDF(entry) {
 
   const safeTitle = entry.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 70) || "entry";
-  const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  doc.save(`${safeTitle}_${stamp}.pdf`);
+  const stamp = date ? `_${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : "";
+  doc.save(`${safeTitle}${stamp}.pdf`);
 }
