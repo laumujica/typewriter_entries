@@ -231,9 +231,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 }
 
 .entry-title {
-  flex: 0 1 auto;
-  max-height: 25%;
-  overflow-y: auto;
+  flex: 0 0 auto;
 }
 
 .typed-text {
